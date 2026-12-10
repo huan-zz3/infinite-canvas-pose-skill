@@ -3,23 +3,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@infinite-canvas/plugi
 import type { CollectionId, CollectionMeta, PoseItem, PromptTemplate, RefItem } from "../types";
 import { LibraryDetail, type DetailAction, type DetailData } from "./detail";
 import { cx } from "./helpers";
-import { PoseSection, type PoseFiltersValue } from "./pose-grid";
+import { PoseSection, type PoseTabProps } from "./pose-grid";
 import { PromptList, type PromptAction } from "./prompt-list";
 import { RefSection, type RefFiltersValue } from "./reference";
 import type { LibraryTab, LibraryVariant } from "./helpers";
-
-export type PoseTabProps = {
-    items: PoseItem[];
-    total?: number;
-    loading?: boolean;
-    error?: string | null;
-    onRetry?: () => void;
-    filters: PoseFiltersValue;
-    groups: string[];
-    categories: string[];
-    onFiltersChange: (next: PoseFiltersValue) => void;
-    onReset?: () => void;
-};
 
 export type RefTabProps = {
     items: RefItem[];
@@ -41,8 +28,6 @@ export type PromptTabProps = {
     error?: string | null;
     onRetry?: () => void;
     onInsertText?: (action: PromptAction) => void;
-    onAddToTray?: (action: PromptAction) => void;
-    isInTray?: (item: PromptTemplate) => boolean;
     insertDisabled?: boolean;
     insertBusy?: boolean;
 };
@@ -58,6 +43,8 @@ export type LibraryBrowserProps = {
     /** 选中项由容器持有，页面抽屉与侧栏钻取共用。 */
     detail: DetailData | null;
     onDetailChange: (detail: DetailData | null) => void;
+    /** 姿势详情所属组的全部视角；传入后详情内渲染视角切换。 */
+    siblings?: PoseItem[];
     onAddToTray?: (action: DetailAction) => void;
     onInsert?: (action: DetailAction) => void;
     addedToTray?: boolean;
@@ -66,8 +53,6 @@ export type LibraryBrowserProps = {
     insertBusy?: boolean;
     /** 侧栏：托盘区，固定在内容下方。 */
     tray?: ReactNode;
-    /** 页面：底部只读摘要区，排在标签内容之后、页脚之前。 */
-    aside?: ReactNode;
     /** 页面顶部说明，侧栏省略。 */
     description?: string;
     /** 页头右侧附加操作。 */
@@ -99,13 +84,12 @@ export function LibraryBrowser(props: LibraryBrowserProps) {
         addedToTray={props.addedToTray}
         insertDisabled={props.insertDisabled}
         insertBusy={props.insertBusy}
+        siblings={detail.kind === "pose" ? props.siblings : undefined}
+        onSwitchAngle={detail.kind === "pose" ? (item) => onDetailChange({ kind: "pose", item }) : undefined}
     /> : null;
 
     // 侧栏是钻取：选中条目后当前标签内替换成详情；页面是抽屉，网格仍在下面。
-    const poseContent = sidebar && detail?.kind === "pose" ? detailNode : <PoseSection
-        {...props.pose}
-        onOpen={(item) => onDetailChange({ kind: "pose", item })}
-    />;
+    const poseContent = sidebar && detail?.kind === "pose" ? detailNode : <PoseSection {...props.pose} />;
     const refContent = sidebar && detail?.kind === "ref" ? detailNode : <RefSection
         {...props.reference}
         onOpen={(item) => onDetailChange({
@@ -148,8 +132,6 @@ export function LibraryBrowser(props: LibraryBrowserProps) {
                 onRetry={props.prompts.onRetry}
                 variant={variant}
                 onInsertText={props.prompts.onInsertText}
-                onAddToTray={props.prompts.onAddToTray}
-                isInTray={props.prompts.isInTray}
                 insertDisabled={props.prompts.insertDisabled}
                 insertBusy={props.prompts.insertBusy}
             />
@@ -173,7 +155,6 @@ export function LibraryBrowser(props: LibraryBrowserProps) {
             <main className="pose-app-main">{panels}</main>
             {detailNode ? <div ref={detailColumn} className="pose-app-side-detail">{detailNode}</div> : null}
         </div>)}
-        {props.aside ? <div className="pose-app-aside">{props.aside}</div> : null}
         <footer className="pose-app-foot">
             <p>{props.footerNote ?? DEFAULT_FOOTER}</p>
         </footer>

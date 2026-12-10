@@ -1,3 +1,6 @@
+/** Radix Select 不接受空字符串作为选项值，"全部"用哨兵值。 */
+export const ALL = "__all__";
+
 export type Tier = "L0" | "L1" | "L2" | "L3";
 export type PoseAngleKey = "front" | "diag" | "side" | "high" | "low";
 
@@ -14,6 +17,26 @@ export type PoseItem = {
     thumb: string;
     image: string;
 };
+
+/** 同一姿势的多个视角合并成一个组；angles[0] 约定为封面候选。 */
+export type PoseGroup = {
+    id: string;
+    name: string;
+    family: string;
+    category: string;
+    tier: Tier;
+    angles: PoseItem[];
+};
+
+/** 姿势图集筛选：角度不再参与筛选，视角在卡片与详情内切换。 */
+export type PoseFiltersValue = {
+    keyword: string;
+    family: string;
+    category: string;
+    tiers: Tier[];
+};
+
+export const EMPTY_POSE_FILTERS: PoseFiltersValue = { keyword: "", family: ALL, category: ALL, tiers: [] };
 
 export type CollectionId = "portrait" | "costume" | "anime" | "dynasty" | "expression" | "hair" | "scene" | "light" | "prop" | "furniture";
 

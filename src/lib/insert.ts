@@ -1,6 +1,6 @@
 import type { CanvasDocumentOp, CanvasNodeData, PluginCanvas, Position } from "@infinite-canvas/plugin-sdk";
 import type { TrayEntry, TrayState } from "../types";
-import { TRAY_SLOTS } from "../components/tray";
+import { TRAY_SLOTS } from "./tray-slots";
 import { REFERENCE_NODE_TYPE } from "../nodes/reference";
 import { slotLabel, trayText } from "./data";
 import { imageUrl } from "./image-source";
@@ -30,11 +30,16 @@ function urlSnippet(url: string): string {
     }
 }
 
-/** 预载图片取得原始尺寸；10 秒超时，错误信息带地址片段。 */
-export function preloadImage(url: string): Promise<{ width: number; height: number }> {
+/** 预载图片取得原始尺寸；10 秒超时，错误信息带地址片段；传入 signal 时中止即 reject。 */
+export function preloadImage(url: string, signal?: AbortSignal): Promise<{ width: number; height: number }> {
     return new Promise((resolve, reject) => {
         if (!url.trim()) {
             reject(new Error("图片地址为空。"));
+            return;
+        }
+        const abortError = () => signal?.reason ?? new DOMException("图片预载已中止。", "AbortError");
+        if (signal?.aborted) {
+            reject(abortError());
             return;
         }
         const image = new Image();
@@ -45,8 +50,11 @@ export function preloadImage(url: string): Promise<{ width: number; height: numb
             window.clearTimeout(timer);
             image.onload = null;
             image.onerror = null;
+            signal?.removeEventListener("abort", onAbort);
             action();
         };
+        const onAbort = () => finish(() => reject(abortError()));
+        if (signal) signal.addEventListener("abort", onAbort, { once: true });
         const timer = window.setTimeout(() => {
             finish(() => reject(new Error(`图片加载超时（10 秒）：${urlSnippet(url)}`)));
         }, PRELOAD_TIMEOUT_MS);
@@ -114,10 +122,62 @@ export function computeInsertLayout(entries: InsertImageInput[], center: Positio
     };
 }
 
+export type InsertPlacement = {
+    center: Position;
+    /** 连线目标：仅当恰好选中一个可连接的媒体节点时给出，否则只落位不连线。 */
+    connectToNodeId?: string;
+};
+
+/** 可作为连线来源的节点类型；group / text / 本插件参考节点都不连线。 */
+const CONNECT_SOURCE_TYPES = new Set(["image", "video", "audio"]);
+
+/**
+ * 插入落点：有选中节点 → 块放在选中包围盒右侧并垂直居中；
+ * 无选中 → 所有节点右侧；画布为空 → fallbackCenter（通常是视图中心）。
+ * 连线规则（防误连）：仅当恰好 1 个选中节点、类型 ∈ {image, video, audio}
+ * 且不是本插件参考节点时返回 connectToNodeId；其余情况只落位，不报错。
+ */
+export function resolveInsertPlacement(canvas: PluginCanvas, fallbackCenter: Position): InsertPlacement {
+    const selected = new Set(canvas.getSelectedIds());
+    if (selected.size) {
+        const nodes = canvas.getNodes().filter((node) => selected.has(node.id));
+        if (nodes.length) {
+            let right = -Infinity;
+            let top = Infinity;
+            let bottom = -Infinity;
+            for (const node of nodes) {
+                right = Math.max(right, node.position.x + node.width);
+                top = Math.min(top, node.position.y);
+                bottom = Math.max(bottom, node.position.y + node.height);
+            }
+            const center = { x: right + INSERT_GAP + INSERT_BLOCK_WIDTH / 2, y: (top + bottom) / 2 };
+            if (selected.size === 1 && nodes.length === 1) {
+                const target = nodes[0];
+                if (CONNECT_SOURCE_TYPES.has(target.type) && target.type !== REFERENCE_NODE_TYPE) {
+                    return { center, connectToNodeId: target.id };
+                }
+            }
+            return { center };
+        }
+    }
+    const all = canvas.getNodes();
+    if (!all.length) return { center: fallbackCenter };
+    let right = -Infinity;
+    let minY = Infinity;
+    for (const node of all) {
+        right = Math.max(right, node.position.x + node.width);
+        minY = Math.min(minY, node.position.y);
+    }
+    // 无选中节点时，整块左边缘落在所有节点右边界之外 120 处，避免与既有节点重叠。
+    return { center: { x: right + 120 + INSERT_BLOCK_WIDTH / 2, y: minY } };
+}
+
 export type InsertTrayOptions = {
     signal?: AbortSignal;
     /** 覆盖默认的托盘拼接文本，用于 Agent 带入额外提示词。 */
     prompt?: string;
+    /** 每个图片节点都连线到该节点；目标缺失或为 group 时降级为不连线。 */
+    connectToNodeId?: string;
 };
 
 /** 托盘内按固定槽位顺序取条目。 */
@@ -150,7 +210,7 @@ export async function insertTray(
     const prepared = await Promise.all(entries.map(async (entry): Promise<InsertImageInput> => {
         signal.throwIfAborted();
         try {
-            const size = await preloadImage(imageUrl(entry.original));
+            const size = await preloadImage(imageUrl(entry.original), signal);
             return { entry, naturalWidth: size.width, naturalHeight: size.height };
         } catch (error) {
             const reason = error instanceof Error ? error.message : String(error);
@@ -194,6 +254,22 @@ export async function insertTray(
 
     const nodes = textNode ? [...imageNodes, textNode] : imageNodes;
     const ops: CanvasDocumentOp[] = nodes.map((node) => ({ type: "add_node", node }));
+
+    // 连线兜底：目标必须存在且不是 group（落点 helper 已排除，这里防绕过 helper 的直接调用）。
+    let connectToNodeId = options.connectToNodeId;
+    if (connectToNodeId) {
+        const target = canvas.getNodes().find((node) => node.id === connectToNodeId);
+        if (!target || target.type === "group") connectToNodeId = undefined;
+    }
+    if (connectToNodeId) {
+        for (const node of imageNodes) {
+            ops.push({
+                type: "connect_nodes",
+                connection: { id: crypto.randomUUID(), fromNodeId: node.id, toNodeId: connectToNodeId },
+            });
+        }
+    }
+
     const selection = textNode
         ? { nodeIds: [textNode.id], connectionId: null }
         : { nodeIds: imageNodes.map((node) => node.id), connectionId: null };

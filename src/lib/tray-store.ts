@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { PluginContext, PluginStorage } from "@infinite-canvas/plugin-sdk";
 import type { TrayEntry, TraySlot, TrayState } from "../types";
-import { TRAY_SLOTS } from "../components/tray";
+import { TRAY_SLOTS } from "./tray-slots";
 import { toTrayEntry } from "./data";
 
 const TRAY_KEY = "tray.v1";

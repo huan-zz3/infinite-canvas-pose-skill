@@ -156,35 +156,6 @@
     min-width: 0;
 }
 
-/* 页面底部的只读摘要：紧跟标签内容，横向页边距由 .pose-app-page 提供。 */
-.pose-app-aside {
-    min-width: 0;
-}
-
-/* 只读托盘自带卡片边框与底色，宽屏把 11 个槽位横向铺开，窄屏回落单列。 */
-.pose-app-aside .pose-tray-readonly {
-    gap: 12px;
-    padding: 14px 16px;
-}
-
-.pose-app-aside .pose-tray-chips {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px 18px;
-}
-
-@container (min-width: 600px) {
-    .pose-app-aside .pose-tray-chips {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-}
-
-@container (min-width: 1180px) {
-    .pose-app-aside .pose-tray-chips {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-}
-
 /* 页面里的详情是一列，不盖住宿主导航。 */
 .pose-app-side-detail {
     position: sticky;
@@ -276,14 +247,13 @@
     padding: 10px 10px 12px;
 }
 
+/* 侧栏底部托盘：Dock 收起时只占一行；展开的抽屉在托盘内部向上生长，
+   把上面的标签内容压短，而不是盖住网格。 */
 .pose-app-tray {
     border-top: var(--pose-hairline);
     background: color-mix(in srgb, var(--muted) 34%, var(--background));
     flex: none;
-    max-height: 45%;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+    min-height: 0;
 }
 
 /* ── 筛选 ──────────────────────────────────────────────── */
@@ -366,7 +336,7 @@
 
 .pose-filter-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
 }
 
@@ -519,6 +489,13 @@
 .pose-result-hint {
     color: var(--pose-dim);
     font-size: 0.6875rem;
+}
+
+/* 侧栏 280px 时提示会把结果栏顶成两行，直接收起。 */
+@container (max-width: 360px) {
+    .pose-result-hint {
+        display: none;
+    }
 }
 
 /* ── 网格与卡片 ─────────────────────────────────────────── */
@@ -688,6 +665,220 @@
     font-size: 0.6875rem;
 }
 
+/* ── 姿势组卡片 ─────────────────────────────────────────── */
+
+/* 侧栏里固定 2 列；容器变宽后按 200px 下限自适应更多列。 */
+.pose-group-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@container (min-width: 560px) {
+    .pose-group-grid {
+        grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+        gap: 16px 14px;
+    }
+}
+
+.pose-group-item {
+    min-width: 0;
+    animation: pose-rise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pose-group-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.pose-group-frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border: var(--pose-hairline);
+    border-radius: var(--pose-card-radius);
+    background: var(--pose-surface-strong);
+    transition: border-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.pose-group-card:has(.pose-group-hit):hover .pose-group-frame,
+.pose-group-card:has(.pose-group-hit):focus-within .pose-group-frame {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+
+.pose-group-card:has(.pose-group-hit:focus-visible) .pose-group-frame {
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 4px color-mix(in srgb, var(--foreground) 45%, transparent);
+}
+
+/* 封面点击层单独铺在图片上，视角 chip 在它之上各自可点。 */
+.pose-group-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pose-card-radius);
+    background: transparent;
+    cursor: pointer;
+}
+
+.pose-group-hit:focus-visible {
+    outline: none;
+}
+
+.pose-group-name {
+    margin: 0;
+    padding-inline: 1px;
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pose-group-angles {
+    display: flex;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pose-group-angles > li {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.pose-group-angle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 100%;
+    height: 1.4rem;
+    padding-inline: 2px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius) - 6px);
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pose-group-angle:hover {
+    background: var(--pose-surface-strong);
+    border-color: color-mix(in srgb, var(--foreground) 22%, var(--border));
+    color: var(--foreground);
+}
+
+.pose-group-angle:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--foreground) 45%, transparent);
+    outline-offset: 1px;
+}
+
+.pose-group-angle-short {
+    display: block;
+}
+
+/* 全称 + 微缩图只在容器够宽时出现，靠 library.css 顶部的容器查询驱动。 */
+.pose-group-angle-full {
+    display: none;
+}
+
+.pose-group-angle-thumb {
+    display: none;
+}
+
+.pose-group-angle-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+@container (min-width: 380px) {
+    /* 360–560px 的卡片放不下一行 5 个「缩略图 + 全称」，折成 3+2 两行。
+       卡片够宽（页面网格）后再回到单行。 */
+    .pose-group-angles {
+        flex-wrap: wrap;
+    }
+
+    .pose-group-angles > li {
+        flex: 1 1 calc(33.3333% - 3px);
+    }
+
+    .pose-group-angle {
+        height: 1.6rem;
+        justify-content: flex-start;
+        padding-inline: 3px;
+        font-size: 0.625rem;
+    }
+
+    .pose-group-angle-short {
+        display: none;
+    }
+
+    .pose-group-angle-full {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .pose-group-angle-thumb {
+        display: block;
+        flex: none;
+        width: 0.875rem;
+        height: 1.0625rem;
+        overflow: hidden;
+        border-radius: 2px;
+        background: var(--pose-surface-strong);
+    }
+
+    .pose-group-angle-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+}
+
+@container (min-width: 560px) {
+    .pose-group-angles {
+        flex-wrap: nowrap;
+    }
+
+    .pose-group-angles > li {
+        flex: 1 1 0;
+    }
+
+    .pose-group-angle {
+        gap: 2px;
+        padding-inline: 2px;
+    }
+
+    .pose-group-angle-thumb {
+        width: 0.625rem;
+        height: 0.875rem;
+    }
+}
+
+.pose-skeleton-chips {
+    height: 1.4rem;
+    width: 100%;
+}
+
 /* 卡片入场：轻微上浮，前几列逐张延迟，滚动再多也不拖慢。 */
 .pose-grid-item:nth-child(1) { animation-delay: 0ms; }
 .pose-grid-item:nth-child(2) { animation-delay: 22ms; }
@@ -698,6 +889,16 @@
 .pose-grid-item:nth-child(7) { animation-delay: 132ms; }
 .pose-grid-item:nth-child(8) { animation-delay: 154ms; }
 .pose-grid-item:nth-child(n + 9) { animation-delay: 170ms; }
+
+.pose-group-item:nth-child(1) { animation-delay: 0ms; }
+.pose-group-item:nth-child(2) { animation-delay: 22ms; }
+.pose-group-item:nth-child(3) { animation-delay: 44ms; }
+.pose-group-item:nth-child(4) { animation-delay: 66ms; }
+.pose-group-item:nth-child(5) { animation-delay: 88ms; }
+.pose-group-item:nth-child(6) { animation-delay: 110ms; }
+.pose-group-item:nth-child(7) { animation-delay: 132ms; }
+.pose-group-item:nth-child(8) { animation-delay: 154ms; }
+.pose-group-item:nth-child(n + 9) { animation-delay: 170ms; }
 
 @keyframes pose-rise {
     from {
@@ -1266,7 +1467,7 @@
 
 .pose-angle-chip {
     flex: none;
-    padding: 2px 9px;
+    padding: 2px 8px;
     border: var(--pose-hairline);
     border-radius: 999px;
     background: transparent;
@@ -1495,13 +1696,142 @@
     scrollbar-width: thin;
 }
 
-/* ── 托盘 ──────────────────────────────────────────────── */
+/* ── 托盘 Dock ─────────────────────────────────────────── */
 
-.pose-tray {
+/* 收起时只占一行；抽屉用绝对定位从行上方升起，不挤压内容。 */
+.pose-dock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+.pose-dock-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+}
+
+.pose-dock-count {
+    margin-right: auto;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+}
+
+.pose-dock-count strong {
+    color: var(--foreground);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.pose-dock-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    padding: 2px 5px;
+    border: 0;
+    border-radius: calc(var(--radius) - 5px);
+    background: transparent;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pose-dock-toggle svg {
+    width: 12px;
+    height: 12px;
+    transition: transform 180ms ease;
+}
+
+.pose-dock-toggle:hover {
+    background: var(--muted);
+    color: var(--foreground);
+}
+
+.pose-dock[data-open] .pose-dock-toggle svg {
+    transform: rotate(180deg);
+}
+
+.pose-dock-insert.pose-dock-insert {
+    flex: none;
+    height: 1.75rem;
+    padding-inline: 8px;
+    font-size: 0.6875rem;
+}
+
+.pose-dock-insert svg {
+    width: 12px;
+    height: 12px;
+}
+
+.pose-dock-drawer {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px 12px 12px;
+    max-height: min(50vh, 22rem);
+    padding: 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: var(--pose-hairline);
+    background: color-mix(in srgb, var(--muted) 62%, var(--background));
+    scrollbar-width: thin;
+    animation: pose-dock-rise 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pose-dock-rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.pose-dock-hint {
+    margin: 0;
+    padding: 6px 10px 8px;
+    border-top: var(--pose-hairline);
+    color: var(--muted-foreground);
+    font-size: 0.625rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* 侧栏插入结果提示：排在抽屉与 Dock 之上，始终可见。 */
+.pose-notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 10px;
+    border-top: var(--pose-hairline);
+    background: var(--background);
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pose-notice[role="alert"] {
+    color: var(--foreground);
+}
+
+.pose-notice-action {
+    flex: none;
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    font-size: 0.6875rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .pose-tray-head {
@@ -1649,68 +1979,6 @@
     line-height: 1.6;
 }
 
-.pose-tray-note {
-    margin: 0;
-    color: var(--pose-dim);
-    font-size: 0.625rem;
-    line-height: 1.5;
-}
-
-/* 页面只读摘要 */
-.pose-tray-readonly {
-    gap: 10px;
-    padding: 14px;
-    border: var(--pose-hairline);
-    border-radius: var(--radius);
-    background: var(--pose-surface);
-}
-
-.pose-tray-chips {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.pose-tray-chip {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-width: 0;
-}
-
-.pose-tray-chip-thumb {
-    flex: none;
-    width: 1.75rem;
-    height: 1.75rem;
-    overflow: hidden;
-    border-radius: calc(var(--radius) - 6px);
-    background: var(--pose-surface-strong);
-}
-
-.pose-tray-chip-thumb .pose-media {
-    width: 100%;
-    height: 100%;
-}
-
-.pose-tray-chip-label {
-    flex: none;
-    padding: 1px 5px;
-    border-radius: 999px;
-    background: var(--muted);
-    color: var(--pose-dim);
-    font-size: 0.625rem;
-}
-
-.pose-tray-chip-title {
-    overflow: hidden;
-    font-size: 0.6875rem;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
 /* ── 容器宽度适配 ───────────────────────────────────────── */
 
 @container (max-width: 860px) {
@@ -1805,8 +2073,13 @@
 
 @media (prefers-reduced-motion: reduce) {
     .pose-grid-item,
+    .pose-group-item,
     .pose-prompt,
     .pose-tray-row {
+        animation: none;
+    }
+
+    .pose-dock-drawer {
         animation: none;
     }
 
@@ -1816,11 +2089,13 @@
         opacity: 0.5;
     }
 
-    .pose-card-frame {
+    .pose-card-frame,
+    .pose-group-frame {
         transition: border-color 120ms ease;
     }
 
-    .pose-card:has(.pose-card-hit):hover .pose-card-frame {
+    .pose-card:has(.pose-card-hit):hover .pose-card-frame,
+    .pose-group-card:has(.pose-group-hit):hover .pose-group-frame {
         transform: none;
     }
 }

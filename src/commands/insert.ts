@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineCommand } from "@infinite-canvas/plugin-sdk";
-import type { PluginAgentTool, PluginCanvas, PluginCommand, Position } from "@infinite-canvas/plugin-sdk";
+import type { PluginAgentTool, PluginCommand } from "@infinite-canvas/plugin-sdk";
 import type { CollectionId, TrayEntry, TrayState } from "../types";
 import {
     buildTrayEntry,
@@ -10,7 +10,7 @@ import {
     slotLabel,
     trayText,
 } from "../lib/data";
-import { INSERT_BLOCK_WIDTH, INSERT_GAP, insertTray } from "../lib/insert";
+import { insertTray, resolveInsertPlacement } from "../lib/insert";
 
 const collectionSchema = z.enum(COLLECTION_IDS as [CollectionId, ...CollectionId[]]);
 
@@ -62,35 +62,6 @@ async function resolveEntry(item: InsertItem, signal: AbortSignal): Promise<Tray
     return buildTrayEntry("ref", ref);
 }
 
-/** 优先放在当前选中节点右侧并垂直居中；没有选中时放在所有节点右侧，画布为空才退回原点。 */
-function insertCenter(canvas: PluginCanvas): Position {
-    const selected = new Set(canvas.getSelectedIds());
-    if (selected.size) {
-        const nodes = canvas.getNodes().filter((node) => selected.has(node.id));
-        if (nodes.length) {
-            let right = -Infinity;
-            let top = Infinity;
-            let bottom = -Infinity;
-            for (const node of nodes) {
-                right = Math.max(right, node.position.x + node.width);
-                top = Math.min(top, node.position.y);
-                bottom = Math.max(bottom, node.position.y + node.height);
-            }
-            return { x: right + INSERT_GAP + INSERT_BLOCK_WIDTH / 2, y: (top + bottom) / 2 };
-        }
-    }
-    const all = canvas.getNodes();
-    if (!all.length) return { x: 0, y: 0 };
-    let right = -Infinity;
-    let minY = Infinity;
-    for (const node of all) {
-        right = Math.max(right, node.position.x + node.width);
-        minY = Math.min(minY, node.position.y);
-    }
-    // 无选中节点时，整块左边缘落在所有节点右边界之外 120 处，避免与既有节点重叠。
-    return { x: right + 120 + INSERT_BLOCK_WIDTH / 2, y: minY };
-}
-
 export const insertCommand: PluginCommand<InsertInput, InsertOutput> = {
     command: insertDefinition,
     title: "插入姿势参考",
@@ -112,7 +83,13 @@ export const insertCommand: PluginCommand<InsertInput, InsertOutput> = {
         }
 
         const prompt = input.prompt?.trim() || trayText(tray);
-        const result = await insertTray(canvas, insertCenter(canvas), tray, { signal, prompt: prompt || undefined });
+        // 命令没有视图上下文，画布为空时退回原点；落点与连线规则与侧栏共用 resolveInsertPlacement。
+        const placement = resolveInsertPlacement(canvas, { x: 0, y: 0 });
+        const result = await insertTray(canvas, placement.center, tray, {
+            signal,
+            prompt: prompt || undefined,
+            connectToNodeId: placement.connectToNodeId,
+        });
         return { nodeIds: result.nodeIds, prompt };
     },
 };

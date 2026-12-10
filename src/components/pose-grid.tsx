@@ -1,22 +1,31 @@
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Input } from "@infinite-canvas/plugin-sdk/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@infinite-canvas/plugin-sdk/ui/select";
-import type { PoseAngleKey, PoseItem, Tier } from "../types";
+import type { PoseAngleKey, PoseFiltersValue, PoseGroup, PoseItem, Tier } from "../types";
+import { imageUrl } from "../lib/image-source";
 import { ALL, POSE_ANGLES, POSE_TIERS, cx, formatCount, isPairPose } from "./helpers";
 import { Media } from "./media";
 
-export type PoseFiltersValue = {
-    keyword: string;
-    group: string;
-    category: string;
-    angle: PoseAngleKey | typeof ALL;
-    tiers: Tier[];
-};
+// 定义已集中在 types.ts，这里只做转发，保持既有 import 路径可用。
+export { EMPTY_POSE_FILTERS } from "../types";
+export type { PoseFiltersValue } from "../types";
 
-export const EMPTY_POSE_FILTERS: PoseFiltersValue = { keyword: "", group: ALL, category: ALL, angle: ALL, tiers: [] };
+/** 五个视角的固定顺序与窄卡短标签；数据缺失的视角自动跳过。 */
+const ANGLE_ORDER = new Map<PoseAngleKey, number>(POSE_ANGLES.map((angle, index) => [angle.value, index]));
+const ANGLE_SHORT: Record<PoseAngleKey, string> = { front: "正", diag: "斜", side: "侧", high: "俯", low: "仰" };
 
 function isDirty(filters: PoseFiltersValue): boolean {
-    return Boolean(filters.keyword.trim()) || filters.group !== ALL || filters.category !== ALL || filters.angle !== ALL || filters.tiers.length > 0;
+    return Boolean(filters.keyword.trim()) || filters.family !== ALL || filters.category !== ALL || filters.tiers.length > 0;
+}
+
+function orderedAngles(group: PoseGroup): PoseItem[] {
+    return [...group.angles].sort((left, right) => {
+        return (ANGLE_ORDER.get(left.angleKey) ?? POSE_ANGLES.length) - (ANGLE_ORDER.get(right.angleKey) ?? POSE_ANGLES.length);
+    });
+}
+
+function angleLabel(key: PoseAngleKey, fallback: string): string {
+    return POSE_ANGLES.find((angle) => angle.value === key)?.label ?? fallback;
 }
 
 /** 姿势与参考筛选共用的下拉：Radix Select 不收空串，"全部"用 ALL 哨兵。 */
@@ -39,9 +48,9 @@ export function SelectField({ label, value, options, placeholder, disabled, onCh
     </Select>;
 }
 
-export function PoseFilters({ filters, groups, categories, onFiltersChange, onReset, loading }: {
+export function PoseFilters({ filters, families, categories, onFiltersChange, onReset, loading }: {
     filters: PoseFiltersValue;
-    groups: string[];
+    families: string[];
     categories: string[];
     onFiltersChange: (next: PoseFiltersValue) => void;
     onReset?: () => void;
@@ -70,10 +79,10 @@ export function PoseFilters({ filters, groups, categories, onFiltersChange, onRe
         <div className="pose-filter-grid">
             <SelectField
                 label="姿势体系"
-                value={filters.group}
+                value={filters.family}
                 placeholder="全部体系"
-                options={groups}
-                onChange={(group) => update({ group, category: ALL })}
+                options={families}
+                onChange={(family) => update({ family, category: ALL })}
             />
             <SelectField
                 label="姿势分类"
@@ -83,15 +92,6 @@ export function PoseFilters({ filters, groups, categories, onFiltersChange, onRe
                 disabled={!categories.length}
                 onChange={(category) => update({ category })}
             />
-            <Select value={filters.angle} onValueChange={(value) => update({ angle: value as PoseFiltersValue["angle"] })}>
-                <SelectTrigger aria-label="拍摄角度" className="pose-select">
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper" align="start" className="pose-select-content">
-                    <SelectItem value={ALL}>全部角度</SelectItem>
-                    {POSE_ANGLES.map((angle) => <SelectItem key={angle.value} value={angle.value}>{angle.label}</SelectItem>)}
-                </SelectContent>
-            </Select>
         </div>
         <div className="pose-tier-row">
             <span className="pose-tier-label">
@@ -117,73 +117,113 @@ export function PoseFilters({ filters, groups, categories, onFiltersChange, onRe
     </div>;
 }
 
-export function PoseCard({ item, onOpen }: { item: PoseItem; onOpen: (item: PoseItem) => void }) {
-    const pair = isPairPose(item);
-    // 卡片本体不是按钮：图片失败态里的「重试」需要独立可点，用覆盖层按钮承载选择。
-    return <li className="pose-grid-item">
-        <div className="pose-card">
-            <span className="pose-card-frame">
-                <Media src={item.thumb} alt={item.name} className="pose-card-media" />
-                <span className="pose-card-tier" data-tier={item.tier}>{item.tier}</span>
+/**
+ * 组卡：封面（正面优先）+ L 级 + 双人标记 + 名称 + 一排视角 chip。
+ * 窄宽度只显示短标签，容器 ≥380px 时展开全称与微缩图（见 library.css 的容器查询）。
+ */
+export function PoseGroupCard({ group, onOpen }: { group: PoseGroup; onOpen: (item: PoseItem) => void }) {
+    const angles = orderedAngles(group);
+    const cover = angles.find((item) => item.angleKey === "front") ?? angles[0];
+    if (!cover) return null;
+    const pair = isPairPose(cover);
+
+    return <li className="pose-group-item">
+        <article className="pose-group-card">
+            <div className="pose-group-frame">
+                <Media src={cover.thumb} alt={group.name} className="pose-card-media" />
+                <span className="pose-card-tier" data-tier={group.tier}>{group.tier}</span>
                 {pair ? <span className="pose-card-pair">双人</span> : null}
-            </span>
-            <span className="pose-card-meta">
-                <span className="pose-card-name" title={item.name}>{item.name}</span>
-                <span className="pose-card-sub">{item.angle}</span>
-            </span>
-            <button
-                type="button"
-                className="pose-card-hit"
-                aria-label={`查看姿势：${item.name}，${item.angle}，${item.tier}`}
-                onClick={() => onOpen(item)}
-            />
-        </div>
+                <button
+                    type="button"
+                    className="pose-group-hit"
+                    aria-label={`查看姿势：${group.name}，${group.family}，${group.tier}`}
+                    onClick={() => onOpen(cover)}
+                />
+            </div>
+            <p className="pose-group-name" title={group.name}>{group.name}</p>
+            <ul className="pose-group-angles" aria-label={`${group.name}的视角`}>
+                {angles.map((item) => {
+                    const label = angleLabel(item.angleKey, item.angle);
+                    return <li key={item.id}>
+                        <button
+                            type="button"
+                            className="pose-group-angle"
+                            aria-label={`查看${label}视角：${group.name}`}
+                            title={`${label} · ${item.name}`}
+                            onClick={() => onOpen(item)}
+                        >
+                            <span className="pose-group-angle-short" aria-hidden="true">{ANGLE_SHORT[item.angleKey] ?? label}</span>
+                            <span className="pose-group-angle-full" aria-hidden="true">
+                                <span className="pose-group-angle-thumb">
+                                    <img
+                                        src={imageUrl(item.thumb)}
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                        draggable={false}
+                                        onError={(event) => { event.currentTarget.hidden = true; }}
+                                    />
+                                </span>
+                                <span className="pose-group-angle-label">{label}</span>
+                            </span>
+                        </button>
+                    </li>;
+                })}
+            </ul>
+        </article>
     </li>;
 }
 
-export function PoseGrid({ items, onOpen }: { items: PoseItem[]; onOpen: (item: PoseItem) => void }) {
-    return <ul className={cx("pose-grid", "pose-grid-pose")}>
-        {items.map((item) => <PoseCard key={item.id} item={item} onOpen={onOpen} />)}
+export function PoseGroupGrid({ groups, onOpen }: { groups: PoseGroup[]; onOpen: (item: PoseItem) => void }) {
+    return <ul className="pose-group-grid">
+        {groups.map((group) => <PoseGroupCard key={group.id} group={group} onOpen={onOpen} />)}
     </ul>;
 }
 
-export function PoseSection({ items, total, loading, error, onRetry, filters, groups, categories, onFiltersChange, onReset, onOpen }: {
-    items: PoseItem[];
-    total?: number;
+export type PoseTabProps = {
+    groups: PoseGroup[];
+    totalGroups?: number;
+    totalAngles?: number;
     loading?: boolean;
     error?: string | null;
     onRetry?: () => void;
     filters: PoseFiltersValue;
-    groups: string[];
+    families: string[];
     categories: string[];
     onFiltersChange: (next: PoseFiltersValue) => void;
     onReset?: () => void;
     onOpen: (item: PoseItem) => void;
-}) {
+};
+
+export function PoseSection({ groups, totalGroups, totalAngles, loading, error, onRetry, filters, families, categories, onFiltersChange, onReset, onOpen }: PoseTabProps) {
+    const filtered = isDirty(filters);
+    const shownAngles = filtered ? groups.reduce((total, group) => total + group.angles.length, 0) : totalAngles ?? groups.reduce((total, group) => total + group.angles.length, 0);
+
     return <>
-        <PoseFilters filters={filters} groups={groups} categories={categories} onFiltersChange={onFiltersChange} onReset={onReset} loading={loading} />
+        <PoseFilters filters={filters} families={families} categories={categories} onFiltersChange={onFiltersChange} onReset={onReset} loading={loading} />
         <div className="pose-result-bar">
             <p className="pose-result-count" aria-live="polite">
-                {error ? "载入失败" : loading ? "正在载入姿势…" : <>共 <strong>{formatCount(items.length)}</strong> 条{total !== undefined && total !== items.length ? ` / ${formatCount(total)}` : ""}</>}
+                {error ? "载入失败" : loading ? "正在载入姿势…" : <>
+                    共 <strong>{formatCount(groups.length)}</strong> 组 · <strong>{formatCount(shownAngles)}</strong> 个视角
+                    {filtered && totalGroups !== undefined && totalGroups !== groups.length ? ` / ${formatCount(totalGroups)} 组` : ""}
+                </>}
             </p>
-            {!error && items.length ? <span className="pose-result-hint">点击卡片查看大图</span> : null}
+            {!error && groups.length ? <span className="pose-result-hint">点封面看大图，点角度直达视角</span> : null}
         </div>
         {error ? <ErrorState message={error} onRetry={onRetry} /> : null}
-        {loading ? <PoseSkeleton /> : !error ? (items.length
-            ? <PoseGrid items={items} onOpen={onOpen} />
-            : <EmptyState title="没有符合条件的姿势" hint="调整体系、分类或角度下拉，或清空搜索关键词。" />) : null}
+        {loading ? <PoseSkeleton /> : !error ? (groups.length
+            ? <PoseGroupGrid groups={groups} onOpen={onOpen} />
+            : <EmptyState title="没有符合条件的姿势" hint="调整体系、分类或 L 级筛选，或清空搜索关键词。" />) : null}
     </>;
 }
 
-export function PoseSkeleton({ count = 12 }: { count?: number }) {
-    return <ul className={cx("pose-grid", "pose-grid-pose")} aria-hidden="true">
-        {Array.from({ length: count }, (_, index) => <li key={index} className="pose-grid-item">
-            <div className="pose-card pose-card-skeleton">
+export function PoseSkeleton({ count = 6 }: { count?: number }) {
+    return <ul className={cx("pose-group-grid", "pose-group-grid-skeleton")} aria-hidden="true">
+        {Array.from({ length: count }, (_, index) => <li key={index} className="pose-group-item">
+            <div className="pose-group-card pose-group-card-skeleton">
                 <div className="pose-skeleton pose-skeleton-frame" />
-                <div className="pose-card-meta">
-                    <div className="pose-skeleton pose-skeleton-line" />
-                    <div className="pose-skeleton pose-skeleton-line pose-skeleton-line-short" />
-                </div>
+                <div className="pose-skeleton pose-skeleton-line" />
+                <div className="pose-skeleton pose-skeleton-chips" />
             </div>
         </li>)}
     </ul>;

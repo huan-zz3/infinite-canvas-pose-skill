@@ -1,27 +1,30 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PluginContext } from "@infinite-canvas/plugin-sdk";
-import type { CollectionId, PoseItem, RefItem } from "../types";
 import {
     EMPTY_POSE_FILTERS,
+    type CollectionId,
+    type PoseFiltersValue,
+    type PoseItem,
+    type RefItem,
+} from "../types";
+import {
     EMPTY_REF_FILTERS,
     type DetailAction,
     type DetailData,
     type LibraryTab,
-    type PoseFiltersValue,
     type RefFiltersValue,
 } from "../components";
-import {
-    ALL,
-} from "../components/helpers";
+import { ALL } from "../components/helpers";
 import {
     buildTrayEntry,
     collectionList,
-    filterPoses,
     filterRefs,
+    groupPoses,
     loadCollection,
     loadGallery,
     poseCategories,
     poseFamilies,
+    poseGroupAngles,
     prompts,
     refCategories,
     refSlotOf,
@@ -116,11 +119,20 @@ export function useLibraryData(ctx: PluginContext) {
         setDetail(null);
     }, []);
 
-    const poseItems = useMemo(() => (poses ? filterPoses(poses, poseFilters) : []), [poses, poseFilters]);
-    const poseGroups = useMemo(() => poseFamilies(poses ?? []), [poses]);
+    const poseGroups = useMemo(() => (poses ? groupPoses(poses, poseFilters) : []), [poses, poseFilters]);
+    const poseGroupTotal = useMemo(
+        () => (poses ? new Set(poses.map((item) => item.group)).size : undefined),
+        [poses],
+    );
+    const poseFamilyOptions = useMemo(() => poseFamilies(poses ?? []), [poses]);
     const poseCategoryOptions = useMemo(
-        () => poseCategories(poseFilters.group === ALL ? undefined : poseFilters.group, poses ?? []),
-        [poses, poseFilters.group],
+        () => poseCategories(poseFilters.family === ALL ? undefined : poseFilters.family, poses ?? []),
+        [poses, poseFilters.family],
+    );
+    // 当前详情所属组的全部视角（不受筛选影响），供详情内切换视角。
+    const poseSiblings = useMemo(
+        () => (detail?.kind === "pose" && poses ? poseGroupAngles(poses, detail.item.group) : []),
+        [detail, poses],
     );
 
     const refsReady = refs && refs.collection === activeCollection ? refs.items : null;
@@ -161,16 +173,19 @@ export function useLibraryData(ctx: PluginContext) {
             prompt: prompts.length,
         },
         pose: {
-            items: poseItems,
-            total: poses?.length,
+            groups: poseGroups,
+            totalGroups: poseGroupTotal,
+            totalAngles: poses?.length,
             loading: poseLoading,
             error: poseError,
             onRetry: () => setPoseAttempt((value) => value + 1),
             filters: poseFilters,
-            groups: poseGroups,
+            families: poseFamilyOptions,
             categories: poseCategoryOptions,
             onFiltersChange: setPoseFilters,
             onReset: () => setPoseFilters(EMPTY_POSE_FILTERS),
+            onOpen: (item: PoseItem) => setDetail({ kind: "pose", item }),
+            siblings: poseSiblings,
         },
         reference: {
             items: refItems,

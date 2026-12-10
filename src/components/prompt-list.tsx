@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, ChevronDown, Copy, FileText, Plus } from "lucide-react";
+import { Check, ChevronDown, Copy, FileText } from "lucide-react";
 import { Badge } from "@infinite-canvas/plugin-sdk/ui/badge";
 import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
 import type { PromptTemplate } from "../types";
@@ -21,12 +21,9 @@ export type PromptListProps = {
     onInsertText?: (action: PromptAction) => void;
     insertDisabled?: boolean;
     insertBusy?: boolean;
-    /** 可选：交给容器记录托盘。 */
-    onAddToTray?: (action: PromptAction) => void;
-    isInTray?: (item: PromptTemplate) => boolean;
 };
 
-export function PromptList({ items, variant, loading, error, onRetry, onInsertText, insertDisabled, insertBusy, onAddToTray, isInTray }: PromptListProps) {
+export function PromptList({ items, variant, loading, error, onRetry, onInsertText, insertDisabled, insertBusy }: PromptListProps) {
     if (loading) return <PromptSkeleton />;
     if (error) return <div className="pose-error" role="alert">
         <p className="pose-error-text">{error}</p>
@@ -44,20 +41,16 @@ export function PromptList({ items, variant, loading, error, onRetry, onInsertTe
             onInsertText={onInsertText}
             insertDisabled={insertDisabled}
             insertBusy={insertBusy}
-            onAddToTray={onAddToTray}
-            inTray={isInTray?.(item) ?? false}
         />)}
     </ul>;
 }
 
-function PromptCard({ item, variant, onInsertText, insertDisabled, insertBusy, onAddToTray, inTray }: {
+function PromptCard({ item, variant, onInsertText, insertDisabled, insertBusy }: {
     item: PromptTemplate;
     variant: LibraryVariant;
     onInsertText?: (action: PromptAction) => void;
     insertDisabled?: boolean;
     insertBusy?: boolean;
-    onAddToTray?: (action: PromptAction) => void;
-    inTray: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const { copy, label, copied } = useCopyFeedback();
@@ -83,10 +76,6 @@ function PromptCard({ item, variant, onInsertText, insertDisabled, insertBusy, o
                 {copied("prompt") ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
                 {label("prompt", "复制提示词")}
             </Button>
-            {onAddToTray ? <Button type="button" variant="ghost" size="xs" data-active={inTray || undefined} onClick={() => onAddToTray(action)}>
-                {inTray ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-                {inTray ? "已加入托盘" : "加入托盘"}
-            </Button> : null}
             {variant === "sidebar" && onInsertText ? <Button type="button" size="xs" disabled={insertDisabled || insertBusy} onClick={() => onInsertText(action)}>
                 <FileText aria-hidden="true" />
                 {insertBusy ? "插入中…" : "插入文本节点"}

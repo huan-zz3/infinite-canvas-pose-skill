@@ -1,43 +1,17 @@
-import { Check, Copy, Sparkles, X } from "lucide-react";
+import { useId, useState } from "react";
+import { Check, ChevronUp, Copy, Sparkles, X } from "lucide-react";
 import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
+import { TRAY_SLOTS } from "../lib/tray-slots";
 import type { TrayEntry, TraySlot, TrayState } from "../types";
-import { useCopyFeedback, type LibraryVariant } from "./helpers";
+import { useCopyFeedback } from "./helpers";
 import { Media } from "./media";
 
-/** 固定顺序，与 UI 文案一一对应。 */
-export const TRAY_SLOTS: ReadonlyArray<{ slot: TraySlot; label: string }> = [
-    { slot: "portrait", label: "人像" },
-    { slot: "costume", label: "服装" },
-    { slot: "anime", label: "动画服装" },
-    { slot: "dynasty", label: "历代服饰" },
-    { slot: "hair", label: "发型" },
-    { slot: "expression", label: "表情" },
-    { slot: "pose", label: "姿势" },
-    { slot: "scene", label: "场景" },
-    { slot: "light", label: "光影" },
-    { slot: "prop", label: "道具" },
-    { slot: "furniture", label: "家具" },
-];
-
-export type TrayPanelProps = {
-    tray: TrayState;
-    variant?: LibraryVariant;
-    /** 页面上的只读摘要不渲染移出与插入。 */
-    readOnly?: boolean;
-    onRemove?: (slot: TraySlot) => void;
-    onClear?: () => void;
-    /** 仅侧栏：提交插入事务。 */
-    onInsert?: () => void;
-    insertBusy?: boolean;
-    insertDisabled?: boolean;
-    /** 覆盖默认的按行拼接结果。 */
-    promptText?: string;
-    hint?: string;
-};
+/** 槽位定义在 lib/tray-slots，这里转发一次，兼容仍从组件目录取常量的调用方。 */
+export { TRAY_SLOTS } from "../lib/tray-slots";
 
 /**
  * 与 lib/data.ts 的 trayText 等价：按固定槽位顺序拼接条目文本。
- * 不直接引用它是因为 data.ts 依赖本文件的 TRAY_SLOTS，反向引用会形成模块循环。
+ * 不直接引用它是因为 data.ts 依赖槽位常量，反向引用会形成模块循环。
  * 两处逻辑（含分隔符 "\n"）必须保持同步。
  */
 export function trayPromptText(tray: TrayState): string {
@@ -48,64 +22,85 @@ export function trayPromptText(tray: TrayState): string {
         .join("\n");
 }
 
-export function TrayPanel({ tray, variant = "sidebar", readOnly, onRemove, onClear, onInsert, insertBusy, insertDisabled, promptText, hint }: TrayPanelProps) {
-    const entries = TRAY_SLOTS.map((slot) => ({ ...slot, entry: tray[slot.slot] }));
-    const filled = entries.filter((item) => item.entry);
-    const text = promptText ?? trayPromptText(tray);
+export type TrayDockProps = {
+    tray: TrayState;
+    onRemove: (slot: TraySlot) => void;
+    onClear: () => void;
+    onInsert: () => void;
+    insertBusy?: boolean;
+    insertDisabled?: boolean;
+    hint?: string;
+};
+
+/**
+ * 侧栏底部托盘：收起时只占一行，展开后在侧栏内向上升起抽屉。
+ * 抽屉最多 11 行（每个槽位一行），空槽不渲染，避免一排死条目。
+ */
+export function TrayDock({ tray, onRemove, onClear, onInsert, insertBusy, insertDisabled, hint }: TrayDockProps) {
+    const [open, setOpen] = useState(false);
+    const drawerId = useId();
+    const entries = TRAY_SLOTS
+        .map(({ slot, label }) => ({ slot, label, entry: tray[slot] }))
+        .filter((item): item is { slot: TraySlot; label: string; entry: TrayEntry } => Boolean(item.entry));
+    const text = trayPromptText(tray);
     const { copy, label, copied } = useCopyFeedback();
-    const sidebar = variant === "sidebar" && !readOnly;
+    const empty = entries.length === 0;
 
-    if (readOnly) return <aside className="pose-tray pose-tray-readonly" aria-label="已选配方">
-        <div className="pose-tray-head">
-            <div className="pose-tray-heading">
-                <h2 className="pose-tray-title">已选配方</h2>
-                <p className="pose-tray-count">已选 <strong>{filled.length}</strong> / {TRAY_SLOTS.length} 项</p>
+    return <section className="pose-dock" data-open={open || undefined} aria-label="配方托盘">
+        {open ? <div className="pose-dock-drawer" id={drawerId}>
+            <div className="pose-tray-head">
+                <div className="pose-tray-heading">
+                    <h2 className="pose-tray-title">配方托盘</h2>
+                    <p className="pose-tray-count">已选 <strong>{entries.length}</strong> / {TRAY_SLOTS.length} 项</p>
+                </div>
+                {empty ? null : <Button type="button" variant="ghost" size="xs" className="pose-tray-clear" onClick={onClear}>清空</Button>}
             </div>
-        </div>
-        {filled.length
-            ? <ul className="pose-tray-chips">
-                {filled.map(({ slot, label: slotLabel, entry }) => <li key={slot} className="pose-tray-chip" title={entry!.title}>
-                    <span className="pose-tray-chip-thumb"><Media src={entry!.thumb} alt={entry!.title} compact /></span>
-                    <span className="pose-tray-chip-label">{slotLabel}</span>
-                    <span className="pose-tray-chip-title">{entry!.title}</span>
-                </li>)}
-            </ul>
-            : <p className="pose-tray-hint">还没有选择条目。在详情页点「加入托盘」，再到画布左侧标签里插入。</p>}
-    </aside>;
-
-    return <aside className="pose-tray" aria-label="配方托盘">
-        <div className="pose-tray-head">
-            <div className="pose-tray-heading">
-                <h2 className="pose-tray-title">配方托盘</h2>
-                <p className="pose-tray-count">已选 <strong>{filled.length}</strong> / {TRAY_SLOTS.length} 项</p>
-            </div>
-            {filled.length && onClear ? <Button type="button" variant="ghost" size="xs" className="pose-tray-clear" onClick={onClear}>清空</Button> : null}
-        </div>
-        {filled.length ? <ul className="pose-tray-list">
-            {filled.map(({ slot, label: slotLabel, entry }) => <li key={slot} className="pose-tray-row">
-                <span className="pose-tray-thumb">
-                    <Media src={entry!.thumb} alt={entry!.title} compact />
-                </span>
-                <span className="pose-tray-copy">
-                    <span className="pose-tray-name" title={entry!.title}>{entry!.title}</span>
-                    <span className="pose-tray-source">{slotLabel} · {entry!.source === "pose" ? "姿势图集" : "角色参考"}</span>
-                </span>
-                {onRemove ? <button type="button" className="pose-tray-remove" onClick={() => onRemove(slot)} aria-label={`移出${slotLabel}：${entry!.title}`}>
-                    <X aria-hidden="true" />
-                </button> : null}
-            </li>)}
-        </ul> : null}
-        {!filled.length ? <p className="pose-tray-hint">{hint ?? "从图库选择条目加入配方。插入后会生成参考图节点与提示词文本节点。"}</p> : null}
-        {filled.length ? <div className="pose-tray-footer">
-            <Button type="button" variant="outline" size="sm" className="pose-tray-action" disabled={!text} onClick={() => void copy("tray", text)}>
-                {copied("tray") ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                {label("tray", "复制提示词")}
-            </Button>
-            {sidebar && onInsert ? <Button type="button" size="sm" className="pose-tray-action" disabled={insertDisabled || insertBusy} onClick={onInsert}>
+            {empty
+                ? <p className="pose-tray-hint">还没有选择条目。在详情里点「加入托盘」，再回来一次插入。</p>
+                : <ul className="pose-tray-list">
+                    {entries.map(({ slot, label: slotLabel, entry }) => <li key={slot} className="pose-tray-row">
+                        <span className="pose-tray-thumb">
+                            <Media src={entry.thumb} alt={entry.title} compact />
+                        </span>
+                        <span className="pose-tray-copy">
+                            <span className="pose-tray-name" title={entry.title}>{entry.title}</span>
+                            <span className="pose-tray-source">{slotLabel} · {entry.source === "pose" ? "姿势图集" : "角色参考"}</span>
+                        </span>
+                        <button type="button" className="pose-tray-remove" onClick={() => onRemove(slot)} aria-label={`移出${slotLabel}：${entry.title}`}>
+                            <X aria-hidden="true" />
+                        </button>
+                    </li>)}
+                </ul>}
+            {empty ? null : <div className="pose-tray-footer">
+                <Button type="button" variant="outline" size="sm" className="pose-tray-action" disabled={!text} onClick={() => void copy("tray", text)}>
+                    {copied("tray") ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                    {label("tray", "复制提示词")}
+                </Button>
+            </div>}
+        </div> : null}
+        <div className="pose-dock-bar">
+            <span className="pose-dock-count">已选 <strong>{entries.length}</strong>/{TRAY_SLOTS.length}</span>
+            <button
+                type="button"
+                className="pose-dock-toggle"
+                aria-expanded={open}
+                aria-controls={open ? drawerId : undefined}
+                onClick={() => setOpen((value) => !value)}
+            >
+                {open ? "收起" : "展开"}
+                <ChevronUp aria-hidden="true" />
+            </button>
+            <Button
+                type="button"
+                size="sm"
+                className="pose-dock-insert"
+                disabled={empty || insertDisabled || insertBusy}
+                onClick={onInsert}
+            >
                 <Sparkles aria-hidden="true" />
                 {insertBusy ? "插入中…" : "插入到画布"}
-            </Button> : null}
-        </div> : null}
-        {sidebar ? <p className="pose-tray-note">插入会在画布上生成参考图节点与提示词文本节点，一次提交。</p> : null}
-    </aside>;
+            </Button>
+        </div>
+        {hint ? <p className="pose-dock-hint" role="alert">{hint}</p> : null}
+    </section>;
 }

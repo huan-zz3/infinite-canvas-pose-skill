@@ -7,8 +7,7 @@ export type LibraryVariant = "page" | "sidebar";
 /** 三个内容标签。 */
 export type LibraryTab = "pose" | "reference" | "prompt";
 
-/** Radix Select 不接受空字符串作为选项值，"全部"用哨兵值。 */
-export const ALL = "__all__";
+export { ALL } from "../types";
 
 export const POSE_TIERS: readonly Tier[] = ["L0", "L1", "L2", "L3"];
 

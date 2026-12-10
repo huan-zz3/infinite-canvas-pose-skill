@@ -3,7 +3,7 @@ import { ArrowLeft, Check, Copy, Image as ImageIcon, Layers, Plus, Sparkles, X }
 import { Badge } from "@infinite-canvas/plugin-sdk/ui/badge";
 import { Button } from "@infinite-canvas/plugin-sdk/ui/button";
 import type { PoseItem, RefImage, RefItem } from "../types";
-import { cx, defaultPoseCopyText, isPairPose, referenceText, useCopyFeedback, type LibraryVariant } from "./helpers";
+import { POSE_ANGLES, cx, defaultPoseCopyText, isPairPose, referenceText, useCopyFeedback, type LibraryVariant } from "./helpers";
 import { Media } from "./media";
 
 /** 详情里“加入托盘 / 插入”抛给容器的动作，容器负责映射成托盘条目与画布事务。 */
@@ -30,6 +30,10 @@ export type LibraryDetailProps = {
     /** 插入按钮的 loading / 禁用由容器给出。 */
     insertDisabled?: boolean;
     insertBusy?: boolean;
+    /** 同组其它视角；传入后才渲染详情内的视角切换。 */
+    siblings?: PoseItem[];
+    /** 切换视角时交给容器替换当前条目。 */
+    onSwitchAngle?: (item: PoseItem) => void;
 };
 
 function copyTextFor(detail: DetailData): string {
@@ -82,7 +86,40 @@ function DetailShell({ variant, title, subtitle, onClose, children, footer }: {
     </section>;
 }
 
-function PoseDetail({ detail, variant, onClose, copyText, onAddToTray, onInsert, addedToTray, insertDisabled, insertBusy }: LibraryDetailProps & { detail: { kind: "pose"; item: PoseItem } }) {
+/**
+ * 详情底部动作，顺序固定：插入画布（主，仅侧栏）→ 加入托盘（次，仅侧栏）→ 复制（ghost）。
+ * 页面 variant 只保留复制，避免页面和侧栏两套托盘语义。
+ */
+function DetailActions({ variant, action, copyLabel, copied, onCopy, onAddToTray, onInsert, addedToTray, insertDisabled, insertBusy }: {
+    variant: LibraryVariant;
+    action: DetailAction;
+    copyLabel: string;
+    copied: boolean;
+    onCopy: () => void;
+    onAddToTray?: (action: DetailAction) => void;
+    onInsert?: (action: DetailAction) => void;
+    addedToTray?: boolean;
+    insertDisabled?: boolean;
+    insertBusy?: boolean;
+}) {
+    const sidebar = variant === "sidebar";
+    return <>
+        {sidebar && onInsert ? <Button type="button" size="sm" className="pose-detail-action" disabled={insertDisabled || insertBusy} onClick={() => onInsert(action)}>
+            <Sparkles aria-hidden="true" />
+            {insertBusy ? "插入中…" : "插入画布"}
+        </Button> : null}
+        {sidebar && onAddToTray ? <Button type="button" size="sm" variant="secondary" className="pose-detail-action" data-active={addedToTray || undefined} onClick={() => onAddToTray(action)}>
+            {addedToTray ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
+            {addedToTray ? "已在托盘" : "加入托盘"}
+        </Button> : null}
+        <Button type="button" variant="ghost" size="sm" className="pose-detail-action" onClick={onCopy}>
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {copyLabel}
+        </Button>
+    </>;
+}
+
+function PoseDetail({ detail, variant, onClose, copyText, onAddToTray, onInsert, addedToTray, insertDisabled, insertBusy, siblings, onSwitchAngle }: LibraryDetailProps & { detail: { kind: "pose"; item: PoseItem } }) {
     const { item } = detail;
     const [mode, setMode] = useState<"thumb" | "original">("thumb");
     const { copy, label, copied } = useCopyFeedback();
@@ -93,28 +130,40 @@ function PoseDetail({ detail, variant, onClose, copyText, onAddToTray, onInsert,
     const action: DetailAction = { kind: "pose", item, image: src };
     const text = copyText ? copyText(detail) : copyTextFor(detail);
 
+    // 视角 chip 只按组内实际存在的角度渲染，顺序固定为 POSE_ANGLES。
+    const angleOptions = POSE_ANGLES
+        .map((angle) => ({ angle, item: siblings?.find((candidate) => candidate.angleKey === angle.value) }))
+        .filter((entry): entry is { angle: (typeof POSE_ANGLES)[number]; item: PoseItem } => Boolean(entry.item));
+
     return <DetailShell
         variant={variant}
         title={item.name}
         subtitle={`${item.family} · ${item.category}`}
         onClose={onClose}
-        footer={<>
-            <Button type="button" variant="outline" size="sm" className="pose-detail-action" onClick={() => void copy("copy", text)}>
-                {copied("copy") ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                {label("copy", "复制")}
-            </Button>
-            {onAddToTray ? <Button type="button" size="sm" className="pose-detail-action" data-active={addedToTray || undefined} variant={addedToTray ? "secondary" : "default"} onClick={() => onAddToTray(action)}>
-                {addedToTray ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-                {addedToTray ? "已在托盘" : "加入托盘"}
-            </Button> : null}
-            {variant === "sidebar" && onInsert ? <Button type="button" size="sm" className="pose-detail-action" disabled={insertDisabled || insertBusy} onClick={() => onInsert(action)}>
-                <Sparkles aria-hidden="true" />
-                {insertBusy ? "插入中…" : "插入画布"}
-            </Button> : null}
-        </>}
+        footer={<DetailActions
+            variant={variant}
+            action={action}
+            copyLabel={label("copy", "复制")}
+            copied={copied("copy")}
+            onCopy={() => void copy("copy", text)}
+            onAddToTray={onAddToTray}
+            onInsert={onInsert}
+            addedToTray={addedToTray}
+            insertDisabled={insertDisabled}
+            insertBusy={insertBusy}
+        />}
     >
         <div className="pose-detail-media">
             <Media src={src} alt={item.name} fit="contain" eager className="pose-detail-image" />
+            {angleOptions.length > 1 && onSwitchAngle ? <div className="pose-detail-angles" role="group" aria-label="切换视角">
+                {angleOptions.map(({ angle, item: candidate }) => <button
+                    key={candidate.id}
+                    type="button"
+                    className="pose-angle-chip"
+                    aria-pressed={candidate.angleKey === item.angleKey}
+                    onClick={() => onSwitchAngle(candidate)}
+                >{angle.label}</button>)}
+            </div> : null}
             <div className="pose-detail-media-bar">
                 <div className="pose-segmented" role="group" aria-label="图片尺寸">
                     <button type="button" className="pose-segmented-item" aria-pressed={mode === "thumb"} onClick={() => setMode("thumb")}>
@@ -168,20 +217,18 @@ function RefDetail({ detail, variant, onClose, copyText, onAddToTray, onInsert, 
         title={item.title}
         subtitle={[...new Set([collectionTitle, item.category].filter(Boolean))].join(" · ") || "参考条目"}
         onClose={onClose}
-        footer={<>
-            <Button type="button" variant="outline" size="sm" className="pose-detail-action" onClick={() => void copy("copy", text)}>
-                {copied("copy") ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-                {label("copy", "复制描述")}
-            </Button>
-            {onAddToTray ? <Button type="button" size="sm" className="pose-detail-action" data-active={addedToTray || undefined} variant={addedToTray ? "secondary" : "default"} onClick={() => onAddToTray(action)}>
-                {addedToTray ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-                {addedToTray ? "已在托盘" : "加入托盘"}
-            </Button> : null}
-            {variant === "sidebar" && onInsert ? <Button type="button" size="sm" className="pose-detail-action" disabled={insertDisabled || insertBusy} onClick={() => onInsert(action)}>
-                <Sparkles aria-hidden="true" />
-                {insertBusy ? "插入中…" : "插入画布"}
-            </Button> : null}
-        </>}
+        footer={<DetailActions
+            variant={variant}
+            action={action}
+            copyLabel={label("copy", "复制描述")}
+            copied={copied("copy")}
+            onCopy={() => void copy("copy", text)}
+            onAddToTray={onAddToTray}
+            onInsert={onInsert}
+            addedToTray={addedToTray}
+            insertDisabled={insertDisabled}
+            insertBusy={insertBusy}
+        />}
     >
         <div className="pose-detail-media">
             <Media src={image.thumb || image.original} alt={`${item.title}${angleLabel ? ` · ${angleLabel}` : ""}`} fit="contain" eager className="pose-detail-image" />

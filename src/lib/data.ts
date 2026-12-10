@@ -1,6 +1,9 @@
 import type {
     CollectionId,
     CollectionMeta,
+    PoseAngleKey,
+    PoseFiltersValue,
+    PoseGroup,
     PoseItem,
     PromptTemplate,
     RefImage,
@@ -13,9 +16,8 @@ import { collectionLoaders } from "../data/collections/loaders";
 import collectionsJson from "../data/collections/index.json";
 import promptJson from "../data/prompts.json";
 import metaJson from "../data/meta.json";
-import { TRAY_SLOTS } from "../components/tray";
-import { ALL } from "../components/helpers";
-import type { PoseFiltersValue } from "../components/pose-grid";
+import { TRAY_SLOTS } from "./tray-slots";
+import { ALL, POSE_ANGLES } from "../components/helpers";
 import type { RefFiltersValue } from "../components/reference";
 
 export type DataMeta = {
@@ -82,20 +84,60 @@ export function collectionTitle(id: CollectionId): string {
 // 筛选：组件是纯受控 UI，过滤规则集中在容器层。
 // ---------------------------------------------------------------------------
 
-export function filterPoses(poses: PoseItem[], filters: PoseFiltersValue): PoseItem[] {
+/** 视角固定顺序：正面 / 斜侧 / 侧面 / 俯视 / 仰视，与 POSE_ANGLES 同源。 */
+const ANGLE_ORDER = new Map<PoseAngleKey, number>(POSE_ANGLES.map((angle, index) => [angle.value, index]));
+
+function sortAngles(items: PoseItem[]): PoseItem[] {
+    return [...items].sort((left, right) =>
+        (ANGLE_ORDER.get(left.angleKey) ?? ANGLE_ORDER.size) - (ANGLE_ORDER.get(right.angleKey) ?? ANGLE_ORDER.size));
+}
+
+/**
+ * 先按条目级条件（关键词 / 体系 / 分类 / L 级）筛选，再按 group 聚合成组。
+ * 组内视角按固定视角顺序排序；组名取 front（或第一个）条目的名称，
+ * family / category / tier 取组内首项。组顺序保持数据里的首次出现顺序。
+ */
+export function groupPoses(poses: PoseItem[], filters: PoseFiltersValue): PoseGroup[] {
     const keyword = filters.keyword.trim().toLowerCase();
-    return poses.filter((item) => {
+    const matched = poses.filter((item) => {
         if (keyword) {
             // search 字段是无分隔拼接（体系+分类+名称+角度），补上空格分隔的原始字段以支持跨字段关键词。
             const haystack = `${item.name} ${item.family} ${item.category} ${item.search}`.toLowerCase();
             if (!haystack.includes(keyword)) return false;
         }
-        if (filters.group !== ALL && item.family !== filters.group) return false;
+        if (filters.family !== ALL && item.family !== filters.family) return false;
         if (filters.category !== ALL && item.category !== filters.category) return false;
-        if (filters.angle !== ALL && item.angleKey !== filters.angle) return false;
         if (filters.tiers.length && !filters.tiers.includes(item.tier)) return false;
         return true;
     });
+
+    const buckets = new Map<string, PoseItem[]>();
+    for (const item of matched) {
+        const bucket = buckets.get(item.group);
+        if (bucket) bucket.push(item);
+        else buckets.set(item.group, [item]);
+    }
+
+    const groups: PoseGroup[] = [];
+    for (const [id, items] of buckets) {
+        const angles = sortAngles(items);
+        const cover = angles.find((item) => item.angleKey === "front") ?? angles[0];
+        const first = items[0];
+        groups.push({
+            id,
+            name: cover.name,
+            family: first.family,
+            category: first.category,
+            tier: first.tier,
+            angles,
+        });
+    }
+    return groups;
+}
+
+/** 整组全部视角（不受筛选影响），供详情内切换视角；顺序与 groupPoses 一致。 */
+export function poseGroupAngles(poses: PoseItem[], groupId: string): PoseItem[] {
+    return sortAngles(poses.filter((item) => item.group === groupId));
 }
 
 export function filterRefs(items: RefItem[], filters: RefFiltersValue): RefItem[] {
