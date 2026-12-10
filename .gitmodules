@@ -1,0 +1,6 @@
+[submodule "infinite-canvas"]
+	path = infinite-canvas
+	url = https://github.com/basketikun/infinite-canvas
+[submodule "qwen21-nsfw-pose-skill"]
+	path = qwen21-nsfw-pose-skill
+	url = https://github.com/Arekejoker/qwen21-nsfw-pose-skill
