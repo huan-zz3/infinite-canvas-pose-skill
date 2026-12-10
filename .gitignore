@@ -1,21 +1,35 @@
 # 依赖
 node_modules/
 
-# 构建产物
+# 构建与打包产物
 dist/
-
-# 打包产物
 *.tgz
 *.zip
+*.tar.gz
 
-# 本地工作目录
-.slim/deepwork/
+# TypeScript / 测试 / 缓存
+*.tsbuildinfo
+coverage/
+.cache/
+.turbo/
+.eslintcache
 
-# 工具索引缓存
-.codegraph/
+# 本地环境与配置
+.env
+.env.*
+!.env.example
+*.local
 
-# 系统文件
+# 编辑器与系统
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
+
+# 本地工作目录与工具索引
+.slim/
+.codegraph/
 
 # 日志
 *.log
+pnpm-debug.log*
