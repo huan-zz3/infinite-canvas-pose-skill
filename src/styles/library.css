@@ -1,0 +1,1826 @@
+/*
+ * 姿势参考库 —— 独立样式表（前缀 pose-）
+ * 只使用宿主 CSS 变量，不依赖 Tailwind，不硬编码颜色。
+ * 页面容器与画布左侧面板共用一个根类 .pose-app。
+ */
+
+.pose-app {
+    /* 标题用衬线，图片承载色彩，界面尽量退到背景里。 */
+    --pose-display: ui-serif, "Iowan Old Style", "Palatino Linotype", "Songti SC", "Noto Serif SC", Georgia, serif;
+    --pose-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --pose-gap: 14px;
+    --pose-card-radius: calc(var(--radius) * 0.9);
+    --pose-hairline: 1px solid var(--border);
+    --pose-surface: color-mix(in srgb, var(--muted) 40%, var(--background));
+    --pose-surface-strong: color-mix(in srgb, var(--muted) 72%, var(--background));
+    /* 小字用比 muted-foreground 略深的颜色，保证 10–11px 也达到 4.5:1。 */
+    --pose-dim: color-mix(in srgb, var(--muted-foreground) 76%, var(--foreground));
+
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    width: 100%;
+    color: var(--foreground);
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 按钮/输入框默认不继承字体，统一交给宿主字体。 */
+.pose-app button,
+.pose-app input,
+.pose-app select,
+.pose-app textarea {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+/* ── 页面容器 ───────────────────────────────────────────── */
+
+.pose-app-page {
+    gap: 22px;
+    max-width: 84rem;
+    margin-inline: auto;
+    padding: 34px 40px 40px;
+}
+
+.pose-app-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.pose-app-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pose-app-title {
+    margin: 0;
+    font-family: var(--pose-display);
+    font-size: 1.875rem;
+    line-height: 1.15;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.pose-app-description {
+    margin: 0;
+    max-width: 46rem;
+    color: var(--pose-dim);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+}
+
+.pose-app-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* 宿主已提供 flex 工具类，但插件不等它：显式声明列布局，避免布局依赖 Tailwind。 */
+.pose-tabs-root {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    gap: 0;
+}
+
+.pose-tab-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pose-gap);
+    min-height: 0;
+    outline: none;
+}
+
+/* 显式 display 会盖掉 [hidden] 的默认值，未激活面板必须真正隐藏。 */
+.pose-tab-content[hidden] {
+    display: none;
+}
+
+.pose-tabs-list {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 1.5rem;
+    border-bottom: var(--pose-hairline);
+    padding: 0;
+}
+
+.pose-tabs-list .pose-tab {
+    flex: none;
+    height: auto;
+    gap: 0.4rem;
+    padding: 0 0 0.7rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.01em;
+}
+
+.pose-tab-count {
+    display: inline-flex;
+    align-items: center;
+    height: 1.05rem;
+    padding-inline: 0.36rem;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.pose-tabs-list .pose-tab[data-state="active"] .pose-tab-count {
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+    color: var(--foreground);
+}
+
+.pose-app-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+    min-height: 0;
+    margin-top: 22px;
+}
+
+.pose-app-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--pose-gap);
+    min-width: 0;
+}
+
+/* 页面底部的只读摘要：紧跟标签内容，横向页边距由 .pose-app-page 提供。 */
+.pose-app-aside {
+    min-width: 0;
+}
+
+/* 只读托盘自带卡片边框与底色，宽屏把 11 个槽位横向铺开，窄屏回落单列。 */
+.pose-app-aside .pose-tray-readonly {
+    gap: 12px;
+    padding: 14px 16px;
+}
+
+.pose-app-aside .pose-tray-chips {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px 18px;
+}
+
+@container (min-width: 600px) {
+    .pose-app-aside .pose-tray-chips {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 1180px) {
+    .pose-app-aside .pose-tray-chips {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+/* 页面里的详情是一列，不盖住宿主导航。 */
+.pose-app-side-detail {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: min(80dvh, 780px);
+}
+
+.pose-app-body[data-detail] {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 408px);
+}
+
+.pose-app-side-detail .pose-detail-page {
+    flex: 1;
+    min-height: 0;
+    border: var(--pose-hairline);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.pose-app-foot {
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: var(--pose-hairline);
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+.pose-app-foot p {
+    margin: 0;
+}
+
+/* ── 侧栏容器 ───────────────────────────────────────────── */
+
+.pose-app-sidebar {
+    height: 100%;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.pose-app-sidebar .pose-tabs-root {
+    min-width: 0;
+    flex: 1;
+}
+
+.pose-app-sidebar .pose-tabs-list {
+    flex: none;
+    border-bottom: var(--pose-hairline);
+    gap: 14px;
+    max-width: 100%;
+    padding: 0 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pose-app-sidebar .pose-tabs-list::-webkit-scrollbar {
+    display: none;
+}
+
+.pose-app-sidebar .pose-tabs-list .pose-tab {
+    padding: 10px 0 9px;
+    font-size: 0.8125rem;
+}
+
+.pose-app-sidebar .pose-tab-count {
+    font-size: 0.625rem;
+    height: 0.95rem;
+    padding-inline: 0.3rem;
+}
+
+.pose-app-sidebar .pose-tab-content {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 12px 16px;
+    gap: 12px;
+    scrollbar-width: thin;
+}
+
+/* 侧栏里的详情自己滚，避免双滚动条。 */
+.pose-app-sidebar .pose-tab-content:has(.pose-detail) {
+    display: flex;
+    overflow: hidden;
+    padding: 10px 10px 12px;
+}
+
+.pose-app-tray {
+    border-top: var(--pose-hairline);
+    background: color-mix(in srgb, var(--muted) 34%, var(--background));
+    flex: none;
+    max-height: 45%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+/* ── 筛选 ──────────────────────────────────────────────── */
+
+.pose-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: var(--pose-hairline);
+    border-radius: var(--radius);
+    background: var(--pose-surface);
+}
+
+.pose-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 2rem;
+    padding-inline: 8px;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--background);
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.pose-search:focus-within {
+    border-color: color-mix(in srgb, var(--foreground) 28%, var(--border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.pose-search-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--muted-foreground);
+}
+
+.pose-search-input.pose-search-input {
+    height: 100%;
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 0.8125rem;
+    box-shadow: none;
+}
+
+/* 外层 .pose-search 已经有焦点环，输入框本身不再叠加。 */
+.pose-search-input:focus-visible {
+    box-shadow: none;
+    border-color: transparent;
+    outline: none;
+}
+
+.pose-search-clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pose-search-clear svg {
+    width: 11px;
+    height: 11px;
+}
+
+.pose-search-clear:hover {
+    background: var(--muted);
+    color: var(--foreground);
+}
+
+.pose-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.pose-filters .pose-select {
+    width: 100%;
+    min-width: 0;
+    height: 2rem;
+    /* 触发器是原生 button，显式继承文字颜色，避免退回浏览器默认黑。 */
+    color: inherit;
+    font-size: 0.8125rem;
+    padding-inline: 8px 6px;
+    border-radius: calc(var(--radius) - 2px);
+}
+
+.pose-filters .pose-select [data-slot="select-value"] {
+    min-width: 0;
+}
+
+.pose-select-content {
+    z-index: 1200;
+}
+
+.pose-tier-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.pose-tier-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.pose-tier-icon {
+    width: 11px;
+    height: 11px;
+}
+
+.pose-tier-group {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) - 3px);
+    background: var(--background);
+}
+
+.pose-tier-chip {
+    min-width: 2rem;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: calc(var(--radius) - 5px);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pose-tier-chip:hover {
+    background: var(--muted);
+    color: var(--foreground);
+}
+
+/* L 级按对比度递增：L0 最显眼，L3 最弱，形成一个可读的等级刻度。 */
+.pose-tier-chip[aria-pressed="true"] {
+    background: var(--foreground);
+    color: var(--background);
+}
+
+.pose-tier-all {
+    flex: none;
+    padding: 2px 7px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease;
+}
+
+.pose-tier-all:hover {
+    color: var(--foreground);
+}
+
+.pose-tier-all[aria-pressed="true"] {
+    border-color: var(--border);
+    color: var(--foreground);
+}
+
+.pose-filter-reset {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.pose-filter-reset:hover {
+    color: var(--foreground);
+}
+
+.pose-filter-reset:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pose-filter-reset-inline {
+    justify-self: start;
+    padding: 0 2px;
+    height: 2rem;
+}
+
+/* ── 结果栏 ─────────────────────────────────────────────── */
+
+.pose-result-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-height: 1.25rem;
+}
+
+.pose-result-count {
+    margin: 0;
+    color: var(--pose-dim);
+    font-size: 0.75rem;
+}
+
+.pose-result-count strong {
+    color: var(--foreground);
+    font-weight: 600;
+    font-size: 0.8125rem;
+}
+
+.pose-result-hint {
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+}
+
+/* ── 网格与卡片 ─────────────────────────────────────────── */
+
+.pose-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 14px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pose-grid-pose {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+
+.pose-grid-ref {
+    grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+}
+
+.pose-grid-item {
+    min-width: 0;
+    animation: pose-rise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pose-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+}
+
+/* 整卡可点，同时允许图片失败态里的「重试」独立响应。 */
+.pose-card-hit {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pose-card-radius);
+    background: transparent;
+    cursor: pointer;
+}
+
+.pose-card-hit:focus-visible {
+    outline: none;
+}
+
+.pose-card-frame {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border: var(--pose-hairline);
+    border-radius: var(--pose-card-radius);
+    background: var(--pose-surface-strong);
+    transition: border-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.pose-grid-ref .pose-card-frame {
+    aspect-ratio: 4 / 5;
+}
+
+.pose-card:has(.pose-card-hit):hover .pose-card-frame,
+.pose-card:has(.pose-card-hit):focus-within .pose-card-frame {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+    box-shadow: 0 10px 24px -16px color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+
+.pose-card:has(.pose-card-hit:focus-visible) .pose-card-frame {
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 4px color-mix(in srgb, var(--foreground) 45%, transparent);
+}
+
+.pose-card-media {
+    width: 100%;
+    height: 100%;
+}
+
+.pose-card-tier {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background) 84%, transparent);
+    color: var(--foreground);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    backdrop-filter: blur(4px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.pose-card-tier[data-tier="L0"] {
+    background: var(--foreground);
+    color: var(--background);
+    box-shadow: none;
+}
+
+.pose-card-tier[data-tier="L1"] {
+    color: color-mix(in srgb, var(--foreground) 88%, transparent);
+}
+
+.pose-card-tier[data-tier="L2"] {
+    color: color-mix(in srgb, var(--foreground) 62%, transparent);
+}
+
+.pose-card-tier[data-tier="L3"] {
+    color: color-mix(in srgb, var(--foreground) 46%, transparent);
+}
+
+.pose-card-pair {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 82%, transparent);
+    color: var(--background);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.pose-card-angle-count {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--background) 82%, transparent);
+    color: var(--foreground);
+    font-size: 0.625rem;
+    backdrop-filter: blur(4px);
+}
+
+.pose-card-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    padding-inline: 1px;
+}
+
+.pose-card-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pose-card-sub {
+    flex: none;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+}
+
+/* 卡片入场：轻微上浮，前几列逐张延迟，滚动再多也不拖慢。 */
+.pose-grid-item:nth-child(1) { animation-delay: 0ms; }
+.pose-grid-item:nth-child(2) { animation-delay: 22ms; }
+.pose-grid-item:nth-child(3) { animation-delay: 44ms; }
+.pose-grid-item:nth-child(4) { animation-delay: 66ms; }
+.pose-grid-item:nth-child(5) { animation-delay: 88ms; }
+.pose-grid-item:nth-child(6) { animation-delay: 110ms; }
+.pose-grid-item:nth-child(7) { animation-delay: 132ms; }
+.pose-grid-item:nth-child(8) { animation-delay: 154ms; }
+.pose-grid-item:nth-child(n + 9) { animation-delay: 170ms; }
+
+@keyframes pose-rise {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* ── 图片占位与失败态 ───────────────────────────────────── */
+
+.pose-media {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    background: var(--pose-surface-strong);
+}
+
+.pose-media-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 220ms ease;
+}
+
+.pose-media[data-status="ready"] .pose-media-img {
+    opacity: 1;
+}
+
+.pose-media-cover .pose-media-img {
+    object-fit: cover;
+}
+
+.pose-media-contain .pose-media-img {
+    object-fit: contain;
+}
+
+.pose-media-shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        100deg,
+        transparent 20%,
+        color-mix(in srgb, var(--background) 55%, transparent) 45%,
+        transparent 70%
+    );
+    background-size: 220% 100%;
+    animation: pose-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes pose-shimmer {
+    from {
+        background-position: 120% 0;
+    }
+    to {
+        background-position: -60% 0;
+    }
+}
+
+.pose-media-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    background: var(--pose-surface);
+    color: var(--muted-foreground);
+    text-align: center;
+}
+
+.pose-media-icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.55;
+}
+
+.pose-media-text {
+    margin: 0;
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    color: var(--pose-dim);
+}
+
+.pose-media-retry.pose-media-retry {
+    height: 1.5rem;
+    padding-inline: 8px;
+    font-size: 0.6875rem;
+}
+
+.pose-media-retry svg {
+    width: 11px;
+    height: 11px;
+}
+
+.pose-media-compact .pose-media-fallback {
+    padding: 0;
+}
+
+.pose-media-compact-empty {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+}
+
+.pose-media-compact-retry {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: var(--pose-surface);
+    color: var(--muted-foreground);
+    cursor: pointer;
+    font-size: 0.625rem;
+}
+
+.pose-media-compact-retry svg {
+    width: 13px;
+    height: 13px;
+    opacity: 0.6;
+    transition: opacity 140ms ease;
+}
+
+.pose-media-compact-retry:hover svg {
+    opacity: 1;
+}
+
+/* ── 骨架屏 ─────────────────────────────────────────────── */
+
+.pose-skeleton {
+    position: relative;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 4px);
+    background: color-mix(in srgb, var(--muted) 68%, var(--background));
+}
+
+.pose-skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        100deg,
+        transparent 20%,
+        color-mix(in srgb, var(--background) 62%, transparent) 45%,
+        transparent 70%
+    );
+    background-size: 220% 100%;
+    animation: pose-shimmer 1.5s ease-in-out infinite;
+}
+
+.pose-skeleton-frame {
+    aspect-ratio: 3 / 4;
+    border-radius: var(--pose-card-radius);
+}
+
+.pose-grid-ref .pose-card-skeleton .pose-skeleton-frame {
+    aspect-ratio: 4 / 5;
+}
+
+.pose-skeleton-line {
+    height: 0.5rem;
+    width: 72%;
+}
+
+.pose-skeleton-line-short {
+    width: 42%;
+}
+
+.pose-skeleton-block {
+    height: 3.5rem;
+    width: 100%;
+}
+
+.pose-card-skeleton {
+    cursor: default;
+}
+
+.pose-card-skeleton .pose-card-meta {
+    flex-direction: column;
+    gap: 5px;
+}
+
+.pose-prompt-skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    cursor: default;
+}
+
+/* ── 空态与错误 ─────────────────────────────────────────── */
+
+.pose-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 48px 16px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    text-align: center;
+}
+
+.pose-empty-title {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--foreground);
+}
+
+.pose-empty-hint {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--pose-dim);
+}
+
+.pose-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in srgb, var(--foreground) 22%, var(--border));
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--foreground) 5%, var(--background));
+}
+
+.pose-error-text {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.pose-error-retry {
+    flex: none;
+    padding: 3px 10px;
+    border: var(--pose-hairline);
+    border-radius: calc(var(--radius) - 4px);
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 0.6875rem;
+    cursor: pointer;
+}
+
+.pose-error-retry:hover {
+    background: var(--muted);
+}
+
+/* ── 集合切换 ───────────────────────────────────────────── */
+
+.pose-collections {
+    min-width: 0;
+}
+
+.pose-collection-scroll {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    /* 右侧留出一点余量，窄容器里最后一项不会贴边。 */
+    padding-inline-end: 2px;
+}
+
+.pose-collection-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.pose-collection {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: var(--pose-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pose-dim);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.pose-collection:hover {
+    border-color: color-mix(in srgb, var(--foreground) 26%, var(--border));
+    color: var(--foreground);
+}
+
+.pose-collection[data-active] {
+    background: var(--foreground);
+    border-color: var(--foreground);
+    color: var(--background);
+}
+
+.pose-collection-title {
+    font-size: inherit;
+}
+
+.pose-collection-count {
+    font-size: 0.6875rem;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.86;
+}
+
+/* ── 详情（页面抽屉 / 侧栏钻取） ─────────────────────────── */
+
+.pose-detail {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+.pose-detail-sidebar {
+    flex: 1;
+    min-height: 0;
+    border: var(--pose-hairline);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.pose-detail-page {
+    height: 100%;
+}
+
+.pose-detail-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px 10px;
+    border-bottom: var(--pose-hairline);
+}
+
+.pose-detail-heading {
+    min-width: 0;
+}
+
+.pose-detail-eyebrow {
+    margin: 0 0 3px;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+}
+
+.pose-detail-title {
+    margin: 0;
+    font-family: var(--pose-display);
+    font-size: 1.0625rem;
+    line-height: 1.35;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.pose-detail-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 0;
+    border-radius: calc(var(--radius) - 3px);
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pose-detail-close svg {
+    width: 15px;
+    height: 15px;
+}
+
+.pose-detail-close:hover {
+    background: var(--muted);
+    color: var(--foreground);
+}
+
+.pose-detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 16px 16px;
+    scrollbar-width: thin;
+}
+
+.pose-detail-media {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.pose-detail-image {
+    width: 100%;
+    border: var(--pose-hairline);
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--muted) 55%, var(--background));
+}
+
+/* 详情大图用 contain 完整展示，高度封顶避免抽屉里过长。 */
+.pose-detail-page .pose-detail-image {
+    height: min(48vh, 30rem);
+}
+
+.pose-detail-sidebar .pose-detail-image {
+    height: min(42vh, 22rem);
+}
+
+.pose-detail-image .pose-media-img {
+    object-position: center top;
+}
+
+.pose-detail-media-bar {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.pose-segmented {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: var(--pose-hairline);
+    border-radius: calc(var(--radius) - 3px);
+    background: var(--muted);
+}
+
+.pose-segmented-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: calc(var(--radius) - 5px);
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pose-segmented-item svg {
+    width: 11px;
+    height: 11px;
+}
+
+.pose-segmented-item[aria-pressed="true"] {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+.pose-detail-badges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+
+.pose-tier-badge[data-tier="L0"] {
+    background: var(--foreground);
+    border-color: var(--foreground);
+    color: var(--background);
+    font-weight: 600;
+}
+
+.pose-badge-pair {
+    border-style: dashed;
+}
+
+.pose-detail-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.pose-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+    gap: 8px 14px;
+    margin: 0;
+}
+
+.pose-fact {
+    min-width: 0;
+}
+
+.pose-fact dt {
+    color: var(--pose-dim);
+    font-size: 0.625rem;
+    letter-spacing: 0.03em;
+}
+
+.pose-fact dd {
+    margin: 1px 0 0;
+    overflow: hidden;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pose-detail-note {
+    margin: 0;
+    padding: 8px 10px;
+    border-left: 2px solid color-mix(in srgb, var(--foreground) 26%, transparent);
+    background: var(--pose-surface);
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    line-height: 1.55;
+}
+
+.pose-detail-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 16px;
+    border-top: var(--pose-hairline);
+    background: var(--background);
+}
+
+.pose-detail-action.pose-detail-action {
+    height: 1.9rem;
+    padding-inline: 10px;
+    font-size: 0.75rem;
+}
+
+.pose-detail-page .pose-detail-action.pose-detail-action {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.pose-detail-action svg {
+    width: 13px;
+    height: 13px;
+}
+
+.pose-detail-angles {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pose-detail-angles::-webkit-scrollbar {
+    display: none;
+}
+
+.pose-angle-chip {
+    flex: none;
+    padding: 2px 9px;
+    border: var(--pose-hairline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pose-angle-chip:hover {
+    color: var(--foreground);
+}
+
+.pose-angle-chip[aria-pressed="true"] {
+    background: var(--foreground);
+    border-color: var(--foreground);
+    color: var(--background);
+}
+
+.pose-description {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: var(--pose-hairline);
+}
+
+.pose-description-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pose-description-head h3 {
+    margin: 0;
+    color: var(--pose-dim);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.pose-description-copy {
+    border: 0;
+    background: transparent;
+    color: var(--pose-dim);
+    font-size: 0.625rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.pose-description-copy:hover {
+    color: var(--foreground);
+}
+
+.pose-description-text {
+    margin: 0;
+    font-size: 0.75rem;
+    line-height: 1.65;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+}
+
+.pose-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.pose-tag {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 0.625rem;
+}
+
+/* ── 配方模板 ───────────────────────────────────────────── */
+
+.pose-prompt-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pose-prompt {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 14px;
+    border: var(--pose-hairline);
+    border-radius: var(--radius);
+    background: var(--pose-surface);
+    animation: pose-rise 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pose-prompt:nth-child(2) { animation-delay: 50ms; }
+.pose-prompt:nth-child(3) { animation-delay: 100ms; }
+
+.pose-prompt-head {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.pose-prompt-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.pose-prompt-title {
+    margin: 0;
+    font-family: var(--pose-display);
+    font-size: 1rem;
+    line-height: 1.35;
+    font-weight: 500;
+}
+
+.pose-prompt-params {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.pose-param.pose-param {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    max-width: 100%;
+    height: auto;
+    padding: 2px 7px;
+    border-radius: calc(var(--radius) - 4px);
+    font-size: 0.625rem;
+    line-height: 1.35;
+}
+
+.pose-param-label {
+    flex: none;
+    color: var(--pose-dim);
+}
+
+/* 只有数值用等宽，中文标签保持正文字体。 */
+.pose-param-value {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--foreground);
+    font-family: var(--pose-mono);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pose-prompt-note {
+    margin: 0;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.pose-prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.pose-prompt-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pose-prompt-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    cursor: pointer;
+}
+
+.pose-prompt-toggle:hover {
+    color: var(--foreground);
+}
+
+.pose-prompt-chevron {
+    width: 12px;
+    height: 12px;
+    transition: transform 180ms ease;
+}
+
+.pose-prompt-chevron-open {
+    transform: rotate(180deg);
+}
+
+.pose-prompt-length {
+    margin-left: 4px;
+    color: var(--pose-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.pose-prompt-code {
+    margin: 0;
+    max-height: 22rem;
+    overflow: auto;
+    padding: 10px 12px;
+    border: var(--pose-hairline);
+    border-radius: calc(var(--radius) - 2px);
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--pose-mono);
+    font-size: 0.6875rem;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+}
+
+/* ── 托盘 ──────────────────────────────────────────────── */
+
+.pose-tray {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px 12px;
+}
+
+.pose-tray-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.pose-tray-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pose-tray-title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.pose-tray-count {
+    margin: 0;
+    color: var(--muted-foreground);
+    font-size: 0.6875rem;
+}
+
+.pose-tray-count strong {
+    color: var(--foreground);
+    font-weight: 600;
+}
+
+.pose-tray-clear.pose-tray-clear {
+    height: 1.35rem;
+    padding-inline: 6px;
+    font-size: 0.6875rem;
+}
+
+.pose-tray-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pose-tray-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 5px;
+    border: var(--pose-hairline);
+    border-radius: calc(var(--radius) - 3px);
+    background: var(--background);
+    animation: pose-rise 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pose-tray-thumb {
+    position: relative;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 5px);
+    background: var(--pose-surface-strong);
+}
+
+.pose-tray-thumb .pose-media {
+    width: 100%;
+    height: 100%;
+}
+
+.pose-tray-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1;
+}
+
+.pose-tray-name {
+    overflow: hidden;
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.pose-tray-source {
+    color: var(--pose-dim);
+    font-size: 0.625rem;
+}
+
+.pose-tray-remove {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted-foreground);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pose-tray-remove svg {
+    width: 11px;
+    height: 11px;
+}
+
+.pose-tray-remove:hover {
+    background: var(--muted);
+    color: var(--foreground);
+}
+
+.pose-tray-footer {
+    display: flex;
+    gap: 5px;
+}
+
+.pose-tray-action.pose-tray-action {
+    flex: 1;
+    height: 1.9rem;
+    padding-inline: 8px;
+    font-size: 0.6875rem;
+}
+
+.pose-tray-action svg {
+    width: 12px;
+    height: 12px;
+}
+
+.pose-tray-hint {
+    margin: 0;
+    padding: 10px;
+    border: 1px dashed var(--border);
+    border-radius: calc(var(--radius) - 3px);
+    color: var(--pose-dim);
+    font-size: 0.6875rem;
+    line-height: 1.6;
+}
+
+.pose-tray-note {
+    margin: 0;
+    color: var(--pose-dim);
+    font-size: 0.625rem;
+    line-height: 1.5;
+}
+
+/* 页面只读摘要 */
+.pose-tray-readonly {
+    gap: 10px;
+    padding: 14px;
+    border: var(--pose-hairline);
+    border-radius: var(--radius);
+    background: var(--pose-surface);
+}
+
+.pose-tray-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pose-tray-chip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.pose-tray-chip-thumb {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    overflow: hidden;
+    border-radius: calc(var(--radius) - 6px);
+    background: var(--pose-surface-strong);
+}
+
+.pose-tray-chip-thumb .pose-media {
+    width: 100%;
+    height: 100%;
+}
+
+.pose-tray-chip-label {
+    flex: none;
+    padding: 1px 5px;
+    border-radius: 999px;
+    background: var(--muted);
+    color: var(--pose-dim);
+    font-size: 0.625rem;
+}
+
+.pose-tray-chip-title {
+    overflow: hidden;
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* ── 容器宽度适配 ───────────────────────────────────────── */
+
+@container (max-width: 860px) {
+    .pose-app-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pose-app-side-detail {
+        position: static;
+        order: 1;
+        height: auto;
+    }
+
+    .pose-app-body[data-detail] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pose-app-side-detail {
+        height: auto;
+    }
+}
+
+@media (max-width: 720px) {
+    /* 页面容器自身不能响应自己的容器查询，页边距按视口收窄。 */
+    .pose-app-page {
+        padding: 24px 18px 32px;
+        gap: 18px;
+    }
+
+    .pose-app-title {
+        font-size: 1.5rem;
+    }
+}
+
+@container (max-width: 560px) {
+    .pose-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pose-grid,
+    .pose-grid-pose,
+    .pose-grid-ref {
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 12px 9px;
+    }
+
+    .pose-tabs-list {
+        gap: 1.1rem;
+    }
+
+    .pose-collection {
+        padding: 3px 8px;
+        font-size: 0.6875rem;
+    }
+}
+
+@container (max-width: 340px) {
+    .pose-grid,
+    .pose-grid-pose,
+    .pose-grid-ref {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .pose-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pose-app-sidebar .pose-tabs-list {
+        gap: 12px;
+    }
+
+    .pose-detail-sidebar .pose-detail-footer {
+        gap: 5px;
+    }
+
+    .pose-detail-sidebar .pose-detail-footer .pose-detail-action {
+        flex: 1 1 calc(50% - 3px);
+    }
+}
+
+@container (max-width: 300px) {
+    /* 220–300px 时收起计数，保证三个标签都点得到。 */
+    .pose-app-sidebar .pose-tab-count {
+        display: none;
+    }
+
+    .pose-app-sidebar .pose-tabs-list .pose-tab {
+        font-size: 0.75rem;
+        padding-inline: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pose-grid-item,
+    .pose-prompt,
+    .pose-tray-row {
+        animation: none;
+    }
+
+    .pose-media-shimmer,
+    .pose-skeleton::after {
+        animation: none;
+        opacity: 0.5;
+    }
+
+    .pose-card-frame {
+        transition: border-color 120ms ease;
+    }
+
+    .pose-card:has(.pose-card-hit):hover .pose-card-frame {
+        transform: none;
+    }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "canvas-plugin-infinite-canvas-pose-skill",
+  "version": "1.0.0",
+  "type": "module",
+  "files": [
+    "dist",
+    "plugin.json",
+    "icon.svg",
+    "GUIDE.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "prepack": "pnpm run build"
+  },
+  "dependencies": {
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@infinite-canvas/plugin-sdk": "workspace:*",
+    "@infinite-canvas/shared": "workspace:*",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "typescript": "^5"
+  }
+}

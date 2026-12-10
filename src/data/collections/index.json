@@ -1,0 +1,52 @@
+[
+  {
+    "id": "portrait",
+    "title": "人像",
+    "count": 1499
+  },
+  {
+    "id": "costume",
+    "title": "服装",
+    "count": 1407
+  },
+  {
+    "id": "anime",
+    "title": "动画服装",
+    "count": 1760
+  },
+  {
+    "id": "dynasty",
+    "title": "历代服饰",
+    "count": 57
+  },
+  {
+    "id": "hair",
+    "title": "发型",
+    "count": 122
+  },
+  {
+    "id": "expression",
+    "title": "表情",
+    "count": 95
+  },
+  {
+    "id": "scene",
+    "title": "场景",
+    "count": 64
+  },
+  {
+    "id": "light",
+    "title": "光影",
+    "count": 50
+  },
+  {
+    "id": "prop",
+    "title": "道具",
+    "count": 32
+  },
+  {
+    "id": "furniture",
+    "title": "家具",
+    "count": 41
+  }
+]

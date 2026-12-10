@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 一个站立人形的姿势轮廓，右下角叠三张参考卡，表示图库与配方托盘。 -->
+  <circle cx="9" cy="4.6" r="2.1" />
+  <path d="M9 7v5.6" />
+  <path d="M9 8.6 5.9 11.1" />
+  <path d="M9 8.6l3.1 2.5" />
+  <path d="M9 12.6 6.7 18.4" />
+  <path d="M9 12.6l2.3 5.8" />
+  <path d="M15.4 13.2h5.3a.9.9 0 0 1 .9.9v5.4a.9.9 0 0 1-.9.9h-5.3a.9.9 0 0 1-.9-.9v-5.4a.9.9 0 0 1 .9-.9Z" />
+  <path d="M16.4 12.1V9.8a.9.9 0 0 1 .9-.9h4.3" opacity=".55" />
+</svg>

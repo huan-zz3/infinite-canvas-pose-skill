@@ -1,0 +1,11 @@
+{
+  "generatedAt": "2026-12-10T01:50:43.828Z",
+  "gallery": 1439,
+  "collections": 5127,
+  "prompts": 3,
+  "sources": {
+    "gallery": "qwen21-nsfw-pose-skill/pose_library/gallery_poses/catalog.json",
+    "collections": "qwen21-nsfw-pose-skill/reference_library/catalog",
+    "prompts": "qwen21-nsfw-pose-skill/prompts"
+  }
+}

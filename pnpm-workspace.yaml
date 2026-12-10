@@ -1,0 +1,6 @@
+packages:
+  - "."
+  - "infinite-canvas/packages/plugin-sdk"
+  - "infinite-canvas/packages/shared"
+allowBuilds:
+  esbuild: true
